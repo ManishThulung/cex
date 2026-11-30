@@ -1,6 +1,8 @@
 use super::model::User;
 use crate::errors::AppError;
 use crate::modules::auth::repository::AuthRepository;
+use crate::state::AppState;
+use sqlx::PgExecutor;
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -13,19 +15,44 @@ impl AuthService {
     Self { repository }
   }
 
-  pub async fn create_user(
+  async fn create_user(
     &self,
+    executor: impl PgExecutor<'_>,
+    user_id: Uuid,
     name: String,
     email: String,
     password: String,
-  ) -> Result<User, AppError> {
+  ) -> Result<(), AppError> {
     let (name, email) = validate_user(&name, &email)?;
 
     self
       .repository
-      .create(Uuid::new_v4(), &name, &email, &password)
+      .create(executor, user_id, name, email, password)
       .await
       .map_err(AppError::from)
+  }
+
+  pub async fn register_user(
+    &self,
+    state: &AppState,
+    user_id: Uuid,
+    name: String,
+    email: String,
+    hashed_password: String,
+    public_key: String,
+    encrypted_private_key: String,
+  ) -> Result<(), AppError> {
+    let mut tx = state.db.begin().await?;
+    self
+      .create_user(&mut *tx, user_id, name, email, hashed_password)
+      .await?;
+    state
+      .keypair
+      .create_keypair(&mut *tx, public_key, encrypted_private_key, user_id)
+      .await?;
+    tx.commit().await?;
+
+    Ok(())
   }
 
   pub async fn find_user(&self, email: String) -> Result<User, AppError> {
@@ -37,32 +64,6 @@ impl AuthService {
       }
     })
   }
-
-  //   pub async fn update(&self, id: Uuid, request: UpdateUserRequest) -> Result<User, AppError> {
-  //     let (name, email) = validate_user(&request.name, &request.email)?;
-
-  //     self
-  //       .repository
-  //       .update(id, &name, &email)
-  //       .await
-  //       .map_err(|error| {
-  //         if matches!(error, sqlx::Error::RowNotFound) {
-  //           AppError::NotFound
-  //         } else {
-  //           AppError::from(error)
-  //         }
-  //       })
-  //   }
-
-  //   pub async fn delete(&self, id: Uuid) -> Result<(), AppError> {
-  //     let deleted = self.repository.delete(id).await?;
-
-  //     if !deleted {
-  //       return Err(AppError::NotFound);
-  //     }
-
-  //     Ok(())
-  //   }
 }
 
 fn validate_user(name: &str, email: &str) -> Result<(String, String), AppError> {

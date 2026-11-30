@@ -1,3 +1,4 @@
+use crate::helpers::encryption::{encrypt_private_key, load_encryption_key};
 use crate::helpers::hash::{hash_password, verify_password};
 use crate::helpers::jwt::generate_token;
 use crate::helpers::response::ApiResponse;
@@ -7,6 +8,7 @@ use actix_web::cookie::time::Duration;
 use actix_web::cookie::{Cookie, SameSite};
 use actix_web::{HttpResponse, web};
 use solana_sdk::signer::{Signer, keypair::Keypair};
+use uuid::Uuid;
 
 pub async fn signup(
   state: web::Data<AppState>,
@@ -14,13 +16,25 @@ pub async fn signup(
 ) -> Result<HttpResponse, AppError> {
   let body = body.into_inner();
   let hashed_password = hash_password(body.password).map_err(|_e| AppError::Conflict)?;
+  let keypair = Keypair::new();
+  let encryption_key = load_encryption_key(&state.config.encryption_key)?;
+  let ecncrypted_private_key = encrypt_private_key(&keypair.to_base58_string(), &encryption_key)?;
+
+  println!("private key: {:?}", keypair.to_base58_string());
+  println!("public key: {:?}", keypair.pubkey());
+  let user_id = Uuid::new_v4();
   state
     .auth
-    .create_user(body.name, body.email, hashed_password)
+    .register_user(
+      &state,
+      user_id,
+      body.name,
+      body.email,
+      hashed_password,
+      keypair.to_base58_string(),
+      ecncrypted_private_key,
+    )
     .await?;
-  let keypair = Keypair::new();
-  println!("private key: {:?}", keypair.to_bytes());
-  println!("public key: {:?}", keypair.pubkey());
 
   Ok(HttpResponse::Created().json(ApiResponse::<()> {
     success: true,

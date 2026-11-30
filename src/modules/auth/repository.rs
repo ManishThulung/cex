@@ -1,4 +1,4 @@
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use uuid::Uuid;
 
 use super::model::User;
@@ -13,26 +13,44 @@ impl AuthRepository {
     Self { pool }
   }
 
+  // pub async fn create(
+  //   &self,
+  //   id: Uuid,
+  //   name: &str,
+  //   email: &str,
+  //   password: &str,
+  // ) -> Result<User, sqlx::Error> {
+  //   sqlx::query_as::<_, User>(
+  //     r#"
+  //           INSERT INTO users (id, name, email, password)
+  //           VALUES ($1, $2, $3, $4)
+  //           RETURNING id, name, email, password, created_at, updated_at
+  //           "#,
+  //   )
+  //   .bind(id)
+  //   .bind(name)
+  //   .bind(email)
+  //   .bind(password)
+  //   .fetch_one(&self.pool)
+  //   .await
+  // }
+
   pub async fn create(
     &self,
+    executor: impl PgExecutor<'_>,
     id: Uuid,
-    name: &str,
-    email: &str,
-    password: &str,
-  ) -> Result<User, sqlx::Error> {
-    sqlx::query_as::<_, User>(
-      r#"
-            INSERT INTO users (id, name, email, password)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, name, email, password, created_at, updated_at
-            "#,
-    )
-    .bind(id)
-    .bind(name)
-    .bind(email)
-    .bind(password)
-    .fetch_one(&self.pool)
-    .await
+    name: String,
+    email: String,
+    password_hash: String,
+  ) -> Result<(), sqlx::Error> {
+    sqlx::query("INSERT INTO users (id, name, email, password_hash) VALUES ($1, $2, $3, $4)")
+      .bind(id)
+      .bind(name)
+      .bind(email)
+      .bind(password_hash)
+      .execute(executor)
+      .await?;
+    Ok(())
   }
 
   pub async fn find_user(&self, email: String) -> Result<User, sqlx::Error> {

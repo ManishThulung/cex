@@ -7,6 +7,7 @@ use server::{
     auth::{
       repository::AuthRepository, routes::configure as configure_auth_routes, service::AuthService,
     },
+    keypair::{repository::KeyPairRepository, service::KeyPairService},
     markets::spots::{repository::SpotRepository, service::SpotService},
     orders::{engine::MatchingEngine, routes::configure as configure_order_routes},
     users::{
@@ -39,16 +40,19 @@ async fn main() -> std::io::Result<()> {
   let users = UserService::new(UserRepository::new(db_pool.clone()));
   let auth = AuthService::new(AuthRepository::new(db_pool.clone()));
   let spots = SpotService::new(SpotRepository::new(db_pool.clone()));
+  let keypair = KeyPairService::new(KeyPairRepository::new(db_pool.clone()));
   let orderbook = Arc::new(Mutex::new(MatchingEngine::new()));
 
   let redis = RedisService::new(redis_pool);
 
   let state = web::Data::new(AppState {
     config: config.clone(),
+    db: db_pool.clone(),
     users,
     auth,
     spots,
     orderbook,
+    keypair,
 
     redis,
   });
