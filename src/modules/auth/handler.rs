@@ -21,7 +21,7 @@ pub async fn signup(
   let ecncrypted_private_key = encrypt_private_key(&keypair.to_base58_string(), &encryption_key)?;
 
   println!("private key: {:?}", keypair.to_base58_string());
-  println!("public key: {:?}", keypair.pubkey());
+  println!("public key: {:?}", keypair.pubkey().to_string());
   let user_id = Uuid::new_v4();
   state
     .auth
@@ -31,7 +31,7 @@ pub async fn signup(
       body.name,
       body.email,
       hashed_password,
-      keypair.to_base58_string(),
+      keypair.pubkey().to_string(),
       ecncrypted_private_key,
     )
     .await?;

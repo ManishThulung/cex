@@ -1,7 +1,9 @@
 use sqlx::PgPool;
 
 use crate::infrastructure::redis::cache::RedisService;
+use crate::modules::assets::service::AssetService;
 use crate::modules::auth::service::AuthService;
+use crate::modules::balances::service::BalanceService;
 use crate::modules::keypair::service::KeyPairService;
 use crate::modules::orders::engine::MatchingEngine;
 // use crate::modules::orders::model::Orderbook;
@@ -18,6 +20,8 @@ pub struct AppState {
   pub spots: SpotService,
   pub orderbook: Arc<Mutex<MatchingEngine>>,
   pub keypair: KeyPairService,
+  pub assets: AssetService,
+  pub balances: BalanceService,
 
   pub redis: RedisService,
 }

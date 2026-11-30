@@ -342,6 +342,7 @@ impl AppError {
       _ => "Internal server error".into(),
     }
   }
+
   /// Logs internal errors without exposing them to clients.
   fn log_error(&self) {
     match self {

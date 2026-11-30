@@ -4,8 +4,16 @@ use server::{
   db::create_pool,
   infrastructure::redis::{cache::RedisService, conn::create_redis_pool},
   modules::{
+    assets::{
+      repository::AssetRepository, routes::configure as configure_asset_routes,
+      service::AssetService,
+    },
     auth::{
       repository::AuthRepository, routes::configure as configure_auth_routes, service::AuthService,
+    },
+    balances::{
+      repository::BalanceRepository, routes::configure as configure_balance_routes,
+      service::BalanceService,
     },
     keypair::{repository::KeyPairRepository, service::KeyPairService},
     markets::spots::{repository::SpotRepository, service::SpotService},
@@ -41,6 +49,8 @@ async fn main() -> std::io::Result<()> {
   let auth = AuthService::new(AuthRepository::new(db_pool.clone()));
   let spots = SpotService::new(SpotRepository::new(db_pool.clone()));
   let keypair = KeyPairService::new(KeyPairRepository::new(db_pool.clone()));
+  let assets = AssetService::new(AssetRepository::new(db_pool.clone()));
+  let balances = BalanceService::new(BalanceRepository::new(db_pool.clone()));
   let orderbook = Arc::new(Mutex::new(MatchingEngine::new()));
 
   let redis = RedisService::new(redis_pool);
@@ -53,6 +63,8 @@ async fn main() -> std::io::Result<()> {
     spots,
     orderbook,
     keypair,
+    assets,
+    balances,
 
     redis,
   });
@@ -78,7 +90,9 @@ async fn main() -> std::io::Result<()> {
         web::scope("/api/v1")
           .configure(configure_user_routes)
           .configure(configure_order_routes)
-          .configure(configure_auth_routes),
+          .configure(configure_auth_routes)
+          .configure(configure_asset_routes)
+          .configure(configure_balance_routes),
       )
   })
   .bind((host, port))?
