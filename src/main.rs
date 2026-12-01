@@ -1,4 +1,5 @@
-use actix_web::{App, HttpResponse, HttpServer, middleware::Logger, web};
+use actix_cors::Cors;
+use actix_web::{App, HttpResponse, HttpServer, http, middleware::Logger, web};
 use server::{
   config::AppConfig,
   db::create_pool,
@@ -75,9 +76,19 @@ async fn main() -> std::io::Result<()> {
   log::info!("Starting server on {host}:{port}");
 
   HttpServer::new(move || {
+    let cors = Cors::default()
+      .allowed_origin(&config.frontend_url)
+      .allowed_methods(vec!["GET", "POST", "PUT", "PATCH", "DELETE"])
+      .allowed_headers(vec![
+        http::header::CONTENT_TYPE,
+        http::header::AUTHORIZATION,
+      ])
+      .supports_credentials()
+      .max_age(3600);
     App::new()
       .app_data(state.clone())
       .wrap(Logger::default())
+      .wrap(cors)
       .route(
         "/health",
         web::get().to(|| async {

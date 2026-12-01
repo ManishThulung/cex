@@ -2,6 +2,7 @@ use std::env;
 
 #[derive(Clone, Debug)]
 pub struct AppConfig {
+  pub frontend_url: String,
   pub host: String,
   pub port: u16,
   pub database_url: String,
@@ -17,7 +18,8 @@ impl AppConfig {
   pub fn from_env() -> Result<Self, String> {
     let database_url =
       env::var("DATABASE_URL").map_err(|_| "DATABASE_URL is required".to_string())?;
-
+    let frontend_url =
+      env::var("FRONTEND_URL").unwrap_or_else(|_| "http://localhost:3000".to_string());
     let host = env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
 
     let port = env::var("PORT")
@@ -49,6 +51,7 @@ impl AppConfig {
     }
 
     Ok(Self {
+      frontend_url,
       host,
       port,
       database_url,

@@ -1,7 +1,6 @@
+use super::{model::Balance, repository::BalanceRepository};
 use rust_decimal::Decimal;
 use uuid::Uuid;
-
-use super::{model::Balance, repository::BalanceRepository};
 
 #[derive(Debug, thiserror::Error)]
 pub enum BalanceError {

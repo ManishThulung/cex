@@ -38,4 +38,5 @@ deadpool-redis = { version = "0.23.1", features = ["rt_tokio_1"] }
 aes-gcm = "0.10"
 rand = "0.8"
 base64 = "0.22"
+actix-cors = "0.7.2"
 

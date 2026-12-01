@@ -69,3 +69,18 @@ pub async fn signin(
     }))
   }
 }
+
+pub async fn logout() -> Result<HttpResponse, AppError> {
+  let cookie = Cookie::build("access_token", "")
+    .http_only(true)
+    .secure(false)
+    .same_site(SameSite::Lax)
+    .path("/")
+    .max_age(Duration::hours(24))
+    .finish();
+  Ok(HttpResponse::Ok().cookie(cookie).json(ApiResponse::<()> {
+    message: String::from("Logout successful"),
+    success: true,
+    data: None,
+  }))
+}
